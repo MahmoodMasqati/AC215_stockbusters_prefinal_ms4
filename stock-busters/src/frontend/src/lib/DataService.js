@@ -61,9 +61,11 @@ const DataService = {
     const payload = typeof message === 'string' ? { message: message } : message;
     return await api.post("/" + model + "/chats/" + chat_id, payload);
     },
-    //GetChatMessageImage: function (model, image_path) {
-    //    return BASE_API_URL + "/" + model + "/" + image_path;
-    //},
+    GenerateReport: async function (model, chat_id, user_pref) {
+    return await api.post("/" + model + "/chats/" + chat_id + "/report", {
+        user_pref: user_pref
+    });
+},
 }
 
 export default DataService;

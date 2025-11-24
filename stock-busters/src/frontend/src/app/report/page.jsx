@@ -4,25 +4,39 @@ import { useState, use, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ReportTable from '@/components/report/ReportTable';
 import ReportSidebar from '@/components/report/ReportSidebar';
-//import DataService from "../../lib/DataService";
-import DataService from "../../lib/MockDataService";
+import DataService from "../../lib/DataService";
 
-const MODEL = 'llm'; // Single model constant
+const MODEL = 'chatbot_final';
 
 export default function ReportPage({ searchParams }) {
     const params = use(searchParams);
-    const report_id = params.id;
+    const report_id = params.report_id;
+    const chat_id = params.chat_id;
+    const user_pref = params.user_pref ? JSON.parse(params.user_pref) : null;
     const router = useRouter();
 
     // Component States
     const [report, setReport] = useState(null);
     const [loading, setLoading] = useState(false);
 
-    const fetchReport = async (id) => {
+    const fetchReport = async () => {
         try {
             setLoading(true);
-            const response = await DataService.GetReport(MODEL, id);
-            setReport(response.data);
+            
+            // If we have user_pref from URL, generate report
+            if (chat_id && user_pref) {
+                const response = await DataService.GenerateReport(MODEL, chat_id, user_pref);
+                
+                // Transform the response to match your ReportTable format
+                const reportData = {
+                    report_id: response.data.report?.report_id,
+                    generated_date: response.data.report?.generated_at,
+                    user_preferences: response.data.report?.user_preferences,
+                    stocks: response.data.report?.recommendations || []
+                };
+                
+                setReport(reportData);
+            }
         } catch (error) {
             console.error('Error fetching report:', error);
             setReport(null);
@@ -33,10 +47,10 @@ export default function ReportPage({ searchParams }) {
 
     // Setup Component
     useEffect(() => {
-        if (report_id) {
-            fetchReport(report_id);
+        if (chat_id && user_pref) {
+            fetchReport();
         }
-    }, [report_id]);
+    }, [chat_id]);
 
     return (
         <div className="h-screen flex flex-col">
@@ -77,7 +91,7 @@ export default function ReportPage({ searchParams }) {
                             <div className="flex items-center justify-center h-full">
                                 <div className="text-center">
                                     <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-                                    <p className="mt-4 text-muted-foreground">Loading report...</p>
+                                    <p className="mt-4 text-muted-foreground">Generating your personalized report...</p>
                                 </div>
                             </div>
                         ) : report ? (
@@ -85,10 +99,16 @@ export default function ReportPage({ searchParams }) {
                         ) : (
                             <div className="flex items-center justify-center h-full">
                                 <div className="text-center">
-                                    <p className="text-muted-foreground text-lg">No report selected</p>
+                                    <p className="text-muted-foreground text-lg">No report data available</p>
                                     <p className="text-sm text-muted-foreground mt-2">
-                                        Select a report from the sidebar or generate a new one
+                                        Please generate a report from the chat first
                                     </p>
+                                    <button
+                                        onClick={() => router.push('/chat')}
+                                        className="mt-4 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90"
+                                    >
+                                        Go to Chat
+                                    </button>
                                 </div>
                             </div>
                         )}

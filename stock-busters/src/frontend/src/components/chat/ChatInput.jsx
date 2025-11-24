@@ -23,10 +23,18 @@ export default function ChatInput({ onSendMessage, placeholderText }) {
         adjustTextAreaHeight();
     }, [message]);
 
+    // Auto-focus the textarea when component mounts
+    useEffect(() => {
+        if (textAreaRef.current) {
+            textAreaRef.current.focus();
+        }
+    }, []); // Empty dependency array means this runs once on mount
+
     // Handlers
     const handleMessageChange = (e) => {
         setMessage(e.target.value);
     };
+    
     const handleKeyPress = (e) => {
         if (e.key === 'Enter') {
             if (e.shiftKey) {
@@ -39,8 +47,8 @@ export default function ChatInput({ onSendMessage, placeholderText }) {
             }
         }
     };
+    
     const handleSubmit = () => {
-
         if (message.trim()) {
             console.log('Submitting message:', message);
             const newMessage = {
@@ -54,6 +62,8 @@ export default function ChatInput({ onSendMessage, placeholderText }) {
             setMessage('');
             if (textAreaRef.current) {
                 textAreaRef.current.style.height = 'auto';
+                // Keep focus after sending
+                textAreaRef.current.focus();
             }
         }
     };
@@ -65,11 +75,12 @@ export default function ChatInput({ onSendMessage, placeholderText }) {
                 <Textarea
                     ref={textAreaRef}
                     className="w-full min-h-[56px] max-h-[400px] pr-12 resize-none"
-                    placeholder={placeholderText || "Reply..."} 
+                    placeholder={placeholderText || "How can AI SmartInvestor help you today?"}
                     value={message}
                     onChange={handleMessageChange}
                     onKeyDown={handleKeyPress}
                     rows={1}
+                    autoFocus  // Add this HTML attribute as well
                 />
                 <Button
                     size="icon"

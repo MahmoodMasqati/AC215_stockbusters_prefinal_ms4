@@ -184,19 +184,42 @@ export default function ChatPage({ searchParams }) {
         setRefreshKey(prevKey => prevKey + 1);
     };
 
-    const handleGenerateReport = () => {
-        if (!canGenerateReport) return;
-        
+    const handleGenerateReport = async () => {
+    if (!canGenerateReport) return;
+    
+    try {
         console.log('Generating report for chat:', chatId);
         console.log('User preferences:', chat?.user_preferences);
         
+        // Show loading state
+        setIsTyping(true);
+        
+        // Call the backend API to generate report
+        const response = await DataService.GenerateReport(
+            MODEL, 
+            chatId, 
+            chat?.user_preferences  // This sends as user_pref in the request body
+        );
+        
+        console.log('Report response:', response.data);
+        
+        // Hide loading state
+        setIsTyping(false);
+        
+        // Navigate to report page with report data
         const queryParams = new URLSearchParams({
             chat_id: chatId,
-            preferences: JSON.stringify(chat?.user_preferences || {})
+            user_pref: JSON.stringify(chat?.user_preferences || {}),
+            report_id: response.data.report?.report_id || ''
         });
         
         router.push(`/report?${queryParams.toString()}`);
-    };
+    } catch (error) {
+        console.error('Error generating report:', error);
+        setIsTyping(false);
+        alert('Failed to generate report. Please try again.');
+    }
+};
 
     return (
     <div className="fixed inset-0 flex flex-col pt-16"> {/* Added pt-16 for navbar height */}
